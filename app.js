@@ -17,7 +17,7 @@ const changesByLabel = {
     'The new save did not carry over the original credential. There is no embedded signature or fingerprint to check.'
   ],
   'Changed bytes': [
-    'No pixels or dimensions changed. In the JPEG’s JFIF header, horizontal density (Xdensity) went from 1 to 0: one bit in one byte.',
+    'No pixels or dimensions changed. In the JPEG’s JFIF header, horizontal density (Xdensity) went from 1 to 0: one bit in one byte. Zero is not valid for this JFIF field, although the browser still displays the image.',
     'The original signed credential was retained. The signature on it is still valid, but its fingerprint no longer matches this file.'
   ],
   'Signed crop': [
