@@ -6,6 +6,59 @@ const context = new Context({verify:{verifyTrust:true,remoteManifestFetch:false,
 const studies = [['original','Signed original'],['export','Ordinary re-export'],['changed','Changed bytes'],['derivative','Signed crop']];
 const $ = selector => document.querySelector(selector);
 const labels = ['Embedded manifest','Byte binding','Claim signature','Signer trust','Asserted ingredients'];
+// Fixture recipe: this explains the known edit; the validation report below is independently computed.
+const changesByLabel = {
+  'Signed original': [
+    'Baseline: a 720 × 420 synthetic illustration. Nothing to compare yet.',
+    'A demo signer attached the first Content Credential.'
+  ],
+  'Ordinary re-export': [
+    'Same composition and dimensions (720 × 420), but recompressed as a new JPEG.',
+    'The new save did not carry over the original credential. There is no embedded signature or fingerprint to check.'
+  ],
+  'Changed bytes': [
+    'No pixels or dimensions changed. In the JPEG’s JFIF header, horizontal density (Xdensity) went from 1 to 0: one bit in one byte.',
+    'The original signed credential was retained. The signature on it is still valid, but its fingerprint no longer matches this file.'
+  ],
+  'Signed crop': [
+    'The image was cropped from 720 × 420 to 560 × 345. Look at the edges of the original below to see what was cut.',
+    'A new credential signs the crop and names the original as its parent.'
+  ]
+};
+const changePanel=document.createElement('section');
+changePanel.setAttribute('aria-label','What changed');
+const changeHeading=document.createElement('h3');
+changeHeading.textContent='What changed compared with the original?';
+const changeList=document.createElement('ul');
+const originalToggle=document.createElement('details');
+const originalSummary=document.createElement('summary');
+originalSummary.textContent='Show the signed original for comparison';
+const originalFigure=document.createElement('figure');
+const originalImage=document.createElement('img');
+originalImage.alt='Full 720 by 420 mountain illustration before cropping';
+const originalCaption=document.createElement('figcaption');
+originalCaption.textContent='Reference: signed original (720 × 420).';
+originalFigure.append(originalImage,originalCaption);
+originalToggle.append(originalSummary,originalFigure);
+originalToggle.addEventListener('toggle',()=>{
+  if(originalToggle.open && !originalImage.hasAttribute('src')) originalImage.src='./fixtures/original.jpg';
+});
+changePanel.append(changeHeading,changeList,originalToggle);
+$('#preview').closest('figure').after(changePanel);
+function explainChange(label,isSample){
+  const notes=isSample && changesByLabel[label];
+  changePanel.hidden=!notes;
+  originalToggle.open=false;
+  originalToggle.hidden=label==='Signed original';
+  changeList.replaceChildren();
+  if(!notes)return;
+  for(const [i,note] of notes.entries()){
+    const li=document.createElement('li'), title=document.createElement('strong');
+    title.textContent=i===0?'Image: ':'Credential: ';
+    li.append(title,note);
+    changeList.append(li);
+  }
+}
 let turn=0, previewUrl;
 function report(values, evidence='') {
   $('dl').replaceChildren(...labels.map((label,i)=>{
@@ -28,6 +81,7 @@ function assess(store){
 }
 async function inspect(label, getBlob, isSample){
   const id=++turn;
+  explainChange(label,isSample);
   $('nav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(isSample && b.textContent===label)));
   $('#status').textContent='Reading '+label+'…'; $('dl').replaceChildren(); $('pre').textContent='';
   $('#preview').removeAttribute('src'); $('#caption').textContent='';
